@@ -335,6 +335,7 @@
             });
             searchStatusBar.hidden = true;
             noResultsEl.hidden = true;
+            notifySearched('');
             return;
         }
 
@@ -355,6 +356,12 @@
         searchStatusBar.hidden = false;
         searchStatusText.textContent = '"' + keyword + '" 검색 결과: ' + matchCount + '개 항목에서 발견됨';
         noResultsEl.hidden = matchCount !== 0;
+        notifySearched(keyword);
+    }
+
+    // 검색 뒤 섹션 innerHTML이 다시 그려지므로, 탭 등 섹션 내부 상태를 복원할 수 있게 알린다.
+    function notifySearched(keyword) {
+        document.dispatchEvent(new CustomEvent('fee:searched', { detail: { keyword: keyword } }));
     }
 
     if (searchInput) {

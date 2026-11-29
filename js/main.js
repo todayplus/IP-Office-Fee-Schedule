@@ -284,12 +284,137 @@
         updateFavStars();
     }
 
+    /* ----- 검색식 -----
+       +  또는(OR)    *  그리고(AND)    !  제외(NOT)    ( ) 묶기    "…" 구절    띄어쓰기 = 그리고
+       영문 대문자 AND · OR · NOT 도 같은 뜻. 계산 순서는 ! → * → + (특허 검색식과 같음).
+       띄어쓰기와 쉼표는 무시하고 찾음(46000 → 46,000 / 심사청구 → 심사 청구).
+       입력 중인 식(끝에 남은 연산자, 안 닫은 괄호·따옴표)은 고쳐 읽고 안내만 띄운다. */
+    var QSEP = /[\s+*!()"“”]/;
+    var QUOTES = '"“”';
+
+    function norm(str) {
+        return str.toLowerCase().replace(/[\s,]+/g, '');
+    }
+
+    function lexQuery(src, warns) {
+        var toks = [], i = 0, n = src.length;
+        while (i < n) {
+            var c = src.charAt(i);
+            if (/\s/.test(c)) { i++; continue; }
+            if ('+*!()'.indexOf(c) !== -1) { toks.push({ t: c }); i++; continue; }
+            if (QUOTES.indexOf(c) !== -1) {
+                var j = i + 1;
+                while (j < n && QUOTES.indexOf(src.charAt(j)) === -1) j++;
+                if (j >= n) warns.push('따옴표가 닫히지 않아 끝까지 한 구절로 찾습니다');
+                var phrase = src.slice(i + 1, j).trim();
+                if (phrase) toks.push({ t: 'w', w: phrase });
+                i = j + 1; continue;
+            }
+            var k = i;
+            while (k < n && !QSEP.test(src.charAt(k))) k++;
+            var w = src.slice(i, k);
+            if (w === 'AND') toks.push({ t: '*' });
+            else if (w === 'OR') toks.push({ t: '+' });
+            else if (w === 'NOT') toks.push({ t: '!' });
+            else toks.push({ t: 'w', w: w });
+            i = k;
+        }
+        return toks;
+    }
+
+    function parseQuery(src) {
+        var warns = [], toks = lexQuery(src, warns), k = 0;
+        function eat(t) { if (toks[k] && toks[k].t === t) { k++; return true; } return false; }
+        function AND(a, b) { return a && b ? { and: [a, b] } : (a || b); }
+        function OR(a, b) { return a && b ? { or: [a, b] } : (a || b); }
+        function prim() {
+            var x = toks[k];
+            if (!x) return null;
+            if (x.t === 'w') {
+                k++;
+                var ns = norm(x.w);
+                return ns ? { w: x.w, ns: ns } : null;
+            }
+            if (x.t === '(') {
+                k++;
+                var e = orExpr();
+                if (!eat(')')) warns.push("닫는 괄호 ')'가 없어 식 끝에서 닫았습니다");
+                return e;
+            }
+            return null;
+        }
+        function notExpr() {
+            if (eat('!')) { var e = notExpr(); return e ? { not: e } : null; }
+            return prim();
+        }
+        function andExpr() {
+            var l = notExpr();
+            for (;;) {
+                var x = toks[k];
+                if (!x || x.t === '+' || x.t === ')') return l;
+                eat('*');
+                l = AND(l, notExpr());
+            }
+        }
+        function orExpr() {
+            var l = andExpr();
+            while (eat('+')) l = OR(l, andExpr());
+            return l;
+        }
+        var e = orExpr();
+        while (k < toks.length) {
+            k++;
+            warns.push("여는 괄호 없는 ')'는 빼고 찾습니다");
+            e = AND(e, orExpr());
+        }
+        var hasOps = toks.some(function (x) { return x.t !== 'w'; }) || toks.length > 1;
+        return { e: e, warns: warns, hasOps: hasOps };
+    }
+
+    function evalQuery(e, hay) {
+        if (e.w !== undefined) return hay.indexOf(e.ns) !== -1;
+        if (e.not) return !evalQuery(e.not, hay);
+        if (e.and) return evalQuery(e.and[0], hay) && evalQuery(e.and[1], hay);
+        return evalQuery(e.or[0], hay) || evalQuery(e.or[1], hay);
+    }
+
+    // 사람이 읽는 해석 결과: (A OR B) AND NOT C
+    function showQuery(e, parent) {
+        if (e.w !== undefined) return /\s/.test(e.w.trim()) ? '"' + e.w.trim() + '"' : e.w;
+        if (e.not) return 'NOT ' + showQuery(e.not, 'not');
+        var s;
+        if (e.and) {
+            s = showQuery(e.and[0], 'and') + ' AND ' + showQuery(e.and[1], 'and');
+            return parent === 'not' ? '(' + s + ')' : s;
+        }
+        s = showQuery(e.or[0], 'or') + ' OR ' + showQuery(e.or[1], 'or');
+        return parent === 'and' || parent === 'not' ? '(' + s + ')' : s;
+    }
+
+    // 하이라이트할 단어: 제외(!) 쪽에 있는 단어는 빼고 모은다
+    function positiveTerms(e, neg, out) {
+        if (!e) return out;
+        if (e.w !== undefined) { if (!neg && out.indexOf(e.ns) === -1) out.push(e.ns); return out; }
+        if (e.not) return positiveTerms(e.not, !neg, out);
+        var kids = e.and || e.or;
+        positiveTerms(kids[0], neg, out);
+        positiveTerms(kids[1], neg, out);
+        return out;
+    }
+
     function escapeRegExp(str) {
         return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     }
 
-    function highlightText(root, keyword) {
-        var regex = new RegExp('(' + escapeRegExp(keyword) + ')', 'gi');
+    function termsRegex(terms) {
+        if (!terms.length) return null;
+        var parts = terms.slice().sort(function (a, b) { return b.length - a.length; }).map(function (t) {
+            return Array.from(t).map(escapeRegExp).join('[\\s,]*');
+        });
+        return new RegExp('(' + parts.join('|') + ')', 'gi');
+    }
+
+    function highlightText(root, regex) {
         var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false);
         var nodes = [];
         var node;
@@ -299,6 +424,7 @@
             nodes.push(node);
         }
         nodes.forEach(function (n) {
+            regex.lastIndex = 0;
             if (!regex.test(n.nodeValue)) { regex.lastIndex = 0; return; }
             regex.lastIndex = 0;
             var frag = document.createDocumentFragment();
@@ -306,6 +432,7 @@
             var match;
             var text = n.nodeValue;
             while ((match = regex.exec(text))) {
+                if (match[0] === '') { regex.lastIndex++; continue; }
                 if (match.index > lastIndex) {
                     frag.appendChild(document.createTextNode(text.slice(lastIndex, match.index)));
                 }
@@ -322,39 +449,84 @@
         });
     }
 
+    // 섹션 안의 소제목(h3) 묶음: h3 와 다음 h3 전까지의 형제 요소
+    function sectionBlocks(sec) {
+        var blocks = [], cur = null;
+        Array.prototype.forEach.call(sec.children, function (el) {
+            if (el.tagName === 'H3') { cur = [el]; blocks.push(cur); }
+            else if (cur) cur.push(el);
+        });
+        return blocks;
+    }
+
+    function escapeHTML(str) {
+        return str.replace(/[&<>"]/g, function (c) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+        });
+    }
+
+    var SYNTAX_HELP = '<b>검색식</b> <code>+</code> 또는 · <code>*</code> 그리고 · <code>!</code> 제외 · <code>( )</code> 묶기 · <code>"…"</code> 구절 · 띄어쓰기 = 그리고 &nbsp;예) <code>(출원료+심사청구료)*!상표</code>';
+
+    function setStatus(html, warn) {
+        searchStatusText.innerHTML = html;
+        searchStatusBar.classList.toggle('warn', !!warn);
+        searchStatusBar.hidden = false;
+    }
+
     var searchDebounceTimer = null;
     function runSearch(keyword) {
         keyword = keyword.trim();
-        var hasKeyword = keyword.length > 0;
-        searchBox.classList.toggle('has-value', hasKeyword);
+        var parsed = keyword ? parseQuery(keyword) : null;
+        var hasKeyword = !!(parsed && parsed.e);
+        searchBox.classList.toggle('has-value', keyword.length > 0);
 
         if (!hasKeyword) {
             sections.forEach(function (sec) {
                 clearHighlights(sec);
                 sec.classList.remove('is-hidden-by-search');
             });
-            searchStatusBar.hidden = true;
             noResultsEl.hidden = true;
+            if (keyword) setStatus('검색할 단어가 없습니다. ' + SYNTAX_HELP, true);
+            else if (document.activeElement === searchInput) setStatus(SYNTAX_HELP);
+            else searchStatusBar.hidden = true;
             notifySearched('');
             return;
         }
 
-        var matchCount = 0;
-        var lowerKw = keyword.toLowerCase();
+        var expr = parsed.e;
+        var regex = termsRegex(positiveTerms(expr, false, []));
+        var matchCount = 0, blockCount = 0;
 
         sections.forEach(function (sec) {
             clearHighlights(sec);
-            var text = sec.textContent.toLowerCase();
-            var isMatch = text.indexOf(lowerKw) !== -1;
+            // 소제목(h3) 묶음마다 식을 맞춰 본다(섹션 제목을 함께 넣어 'PCT*조사료' 같은 식이 맞도록).
+            // 맞는 소제목이 있으면 그 소제목만 보여 주고, 식이 여러 소제목에 걸쳐서만 맞으면
+            // 섹션 전체를 보여 준다. 제외(!)도 소제목 단위로 적용된다.
+            var title = sec.getAttribute('data-title') || '';
+            var blocks = sectionBlocks(sec);
+            var hits = blocks.filter(function (b) {
+                var txt = title + ' ' + b.map(function (el) { return el.textContent; }).join(' ');
+                return evalQuery(expr, norm(txt));
+            });
+            var isMatch = hits.length > 0 || evalQuery(expr, norm(sec.textContent));
             sec.classList.toggle('is-hidden-by-search', !isMatch);
-            if (isMatch) {
-                matchCount++;
-                highlightText(sec, keyword);
+            if (!isMatch) return;
+            matchCount++;
+            if (hits.length && hits.length < blocks.length) {
+                blocks.forEach(function (b) {
+                    if (hits.indexOf(b) !== -1) return;
+                    b.forEach(function (el) { el.classList.add('is-hidden-by-search'); });
+                });
             }
+            blockCount += hits.length || blocks.length;
+            if (regex) highlightText(sec, regex);
         });
 
-        searchStatusBar.hidden = false;
-        searchStatusText.textContent = '"' + keyword + '" 검색 결과: ' + matchCount + '개 항목에서 발견됨';
+        var html = '<b>' + matchCount + '</b>개 항목' + (matchCount ? ' · 소제목 <b>' + blockCount + '</b>개' : '') + '에서 발견됨';
+        if (parsed.hasOps) html = '해석: <code>' + escapeHTML(showQuery(expr)) + '</code> → ' + html;
+        else html = '"' + escapeHTML(expr.w !== undefined ? expr.w.trim() : keyword) + '" 검색 결과: ' + html;
+        if (parsed.warns.length) html += '<span class="search-warn"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> ' + escapeHTML(parsed.warns.join(' · ')) + '</span>';
+        setStatus(html, parsed.warns.length > 0);
         noResultsEl.hidden = matchCount !== 0;
         notifySearched(keyword);
     }
@@ -369,6 +541,12 @@
             clearTimeout(searchDebounceTimer);
             var value = searchInput.value;
             searchDebounceTimer = setTimeout(function () { runSearch(value); }, 200);
+        });
+        searchInput.addEventListener('focus', function () {
+            if (!searchInput.value.trim()) setStatus(SYNTAX_HELP);
+        });
+        searchInput.addEventListener('blur', function () {
+            if (!searchInput.value.trim()) searchStatusBar.hidden = true;
         });
         searchInput.addEventListener('keydown', function (e) {
             if (e.key === 'Enter') {

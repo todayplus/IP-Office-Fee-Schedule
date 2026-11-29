@@ -31,7 +31,7 @@
             <div class="search-box" role="search">
                 <label for="searchInput" class="sr-only">수수료 정보 검색</label>
                 <i class="fa-solid fa-magnifying-glass search-icon" aria-hidden="true"></i>
-                <input type="search" id="searchInput" placeholder="예) 출원료, 심사청구료, 감면, PCT..." autocomplete="off">
+                <input type="search" id="searchInput" placeholder="검색식 예) (출원료+심사청구료)*!상표" autocomplete="off" aria-describedby="searchStatusText">
                 <button type="button" id="searchClearBtn" class="search-clear" title="검색어 지우기" aria-label="검색어 지우기">
                     <i class="fa-solid fa-xmark"></i>
                 </button>
@@ -73,7 +73,7 @@
 
     <!-- 검색 결과 카운트 바 -->
     <div id="searchStatusBar" class="search-status-bar" hidden>
-        <span id="searchStatusText"></span>
+        <span id="searchStatusText" aria-live="polite"></span>
         <button type="button" id="searchStatusClose" aria-label="검색결과 표시줄 닫기"><i class="fa-solid fa-xmark"></i></button>
     </div>
 </header>
@@ -1072,7 +1072,7 @@
 
         <div id="noResults" class="no-results" hidden>
             <i class="fa-solid fa-magnifying-glass"></i>
-            <p>검색 결과가 없습니다. 다른 검색어를 입력해 보세요.</p>
+            <p>검색 결과가 없습니다. 다른 검색어나 검색식을 입력해 보세요.<br><small>예) <code>PCT*조사료</code> · <code>(디자인+상표)*갱신</code> · <code>감면*!상표</code></small></p>
         </div>
     </main>
 </div>

@@ -66,8 +66,10 @@
 |---|---|
 | `index.html` | 메인(유일) 페이지. 앵커(`#sec-apply`, `#sec-register`, `#sec-trial`, `#sec-doc`, `#sec-pct`, `#sec-madrid`, `#sec-hague`, `#sec-discount`, `#sec-pay`, `#sec-rule`, `#sec-annuity`)로 각 섹션 이동. `#ann-panel-kr` 등으로 국가 탭 바로 열기 |
 | `css/style.css` | 테마 변수 및 반응형 레이아웃 스타일 |
-| `js/main.js` | 테마전환, 검색, 즐겨찾기, TOC 활성화, 글자크기, 맨위로, 인쇄 로직. 검색 후 `fee:searched` 이벤트 발생 |
-| `js/annuity.js` | 해외 연차료 섹션의 국가 탭(클릭·키보드·검색 연동·주소 해시) |
+| `js/main.js` *(원본 폴더에만)* | 테마전환, 검색, 즐겨찾기, TOC 활성화, 글자크기, 맨위로, 인쇄 로직. 검색 후 `fee:searched` 이벤트 발생 |
+| `js/annuity.js` *(원본 폴더에만)* | 해외 연차료 섹션의 국가 탭(클릭·키보드·검색 연동·주소 해시) |
+| `js/pwa.js` *(원본 폴더에만)* | 서비스 워커 등록, 앱 설치 버튼, 오프라인 안내 |
+| `tools/lock.mjs` | 비밀번호 잠금 빌드 — 원본 폴더 → 암호화된 `index.html` (아래 7-1) |
 
 ---
 
@@ -131,9 +133,37 @@
 
 - 이 편집기에서 배포하려면 **Publish 탭**에서 배포 버튼을 눌러주세요. Publish 탭이 배포를
   자동으로 처리하고 배포된 사이트 URL을 제공합니다.
-- GitHub에 별도로 올려 GitHub Pages로 배포하는 경우: 저장소 루트에 `index.html`, `css/`,
-  `js/` 폴더가 그대로 있으면 되며, 저장소 설정의 Pages 옵션에서 브랜치/루트 디렉터리를
-  지정하면 됩니다.
+- GitHub에 별도로 올려 GitHub Pages로 배포하는 경우: 저장소 루트에 (잠금 빌드한) `index.html`, `css/`,
+  `icons/`, `manifest.webmanifest`, `sw.js`가 있으면 되며, 저장소 설정의 Pages 옵션에서 브랜치/루트 디렉터리를
+  지정하면 됩니다. **`js/` 폴더와 평문 페이지는 올리지 않습니다**(아래 7-1).
+
+### 7-1. 비밀번호 잠금 (2026-11-30)
+
+본문 전체(머리말·수수료 표·연차료 비교·바닥글)와 `js/main.js`·`js/annuity.js`·`js/pwa.js`를 한 묶음으로
+gzip 압축 → AES-256-GCM 암호화(키: PBKDF2-SHA256 600,000회)해서 `index.html` 안에 넣어 둔다.
+저장소에는 암호문만 있고 **비밀번호는 저장소 어디에도 없다**(빌드할 때 환경 변수로만 넣음).
+기업마당·SBIZ 대시보드(todayplus/bizinfo, todayplus/sbiz24)와 같은 방식·같은 비밀번호.
+
+- 처음 열면 비밀번호 화면. **이 기기에서 기억하기**(기본 체크)면 해독 키를 `localStorage`의 `fee.key`에 두고
+  다음부터 바로 열린다. 체크를 끄면 그 탭에서만 유지. 머리말 **🔒 잠그기**로 키를 지우고 잠근다.
+- 테마·글자 크기·즐겨찾기는 그대로 유지된다. 앱(PWA)·오프라인도 동작(서비스 워커는 `js/` 파일을 더 이상 미리 저장하지 않음).
+- 비밀번호는 숫자 8자리라 지나가다 보는 사람은 막지만, 파일을 받아 마음먹고 대입하면 몇 시간 안에 풀릴 수 있다.
+- 잠금 이전 커밋(평문 `index.html`, `js/`)은 Git 기록에 남아 있다.
+
+**고칠 때** — 원본 폴더(`index.plain.html` + `js/`)는 저장소 밖에 둔다(`.gitignore`의 `*.plain.html`).
+
+```
+# 1) 원본 폴더의 index.plain.html 또는 js/*.js를 고친다 — 잠금 없이 브라우저에서 바로 열어 볼 수 있음
+# 2) 암호화된 배포본을 만든다
+BIZ_PW=비밀번호 node tools/lock.mjs <원본 폴더> index.html
+# 3) index.html만 올린다 (css/style.css를 고쳤으면 그것도)
+```
+
+- 결과 파일이 이미 있으면 그 salt를 다시 써서, 비밀번호가 같으면 기기에 기억된 키가 계속 맞는다.
+  비밀번호를 바꿀 때는 `--new-salt`를 붙인다.
+- 원본의 표시: 잠글 범위는 `<!--LOCK-START-->` ~ `<!--LOCK-END-->`, 잠그기 버튼 자리는 `<!--LOCK-BUTTON-->`.
+  범위 안의 `<script src="js/…">`는 빌드 때 파일 내용을 꺼내 같은 순서로 실행한다.
+- 설치 신호(`beforeinstallprompt`)는 `<head>`의 작은 스크립트가 먼저 잡아 `window.__bip`에 둔다.
 
 ---
 

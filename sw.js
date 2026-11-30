@@ -4,8 +4,9 @@
      → 수수료가 갱신되면 온라인에서는 늘 최신 내용, 오프라인에서는 마지막으로 본 내용
    - 외부 글꼴·아이콘(Google Fonts, Font Awesome CDN): 캐시 우선, 뒤에서 갱신
    파일 목록이나 캐시 방식이 바뀌면 VERSION을 올린다.
+   (비밀번호 잠금 이후 js/*.js는 index.html 안에 암호화되어 들어가므로 따로 저장하지 않는다)
    ========================================================= */
-const VERSION = 'v2-2026-11-30';
+const VERSION = 'v3-2026-11-30-lock';
 const CACHE = 'fee-' + VERSION;
 const CDN_CACHE = 'fee-cdn-' + VERSION;
 
@@ -13,9 +14,6 @@ const PRECACHE = [
     './',
     'index.html',
     'css/style.css',
-    'js/main.js',
-    'js/annuity.js',
-    'js/pwa.js',
     'manifest.webmanifest',
     'icons/icon-192.png',
     'icons/icon-512.png',

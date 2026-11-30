@@ -1,0 +1,45 @@
+{
+  "manifest_version": 3,
+  "name": "지식재산처 수수료정보안내",
+  "short_name": "수수료안내",
+  "version": "1.0.0",
+  "description": "특허·실용신안·디자인·상표 수수료와 감면 안내를 브라우저 옆 사이드 패널에서 바로 보고 검색식으로 찾습니다.",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "action": {
+    "default_title": "수수료정보안내 열기 (Alt+Shift+F)",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png"
+    }
+  },
+  "side_panel": {
+    "default_path": "panel.html"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "permissions": ["sidePanel", "contextMenus", "storage"],
+  "omnibox": {
+    "keyword": "fee"
+  },
+  "commands": {
+    "_execute_action": {
+      "suggested_key": { "default": "Alt+Shift+F" },
+      "description": "수수료정보안내 사이드 패널 열기"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://todayplus.github.io/IP-Office-Fee-Schedule/*"],
+      "js": ["bridge.js"],
+      "all_frames": true,
+      "run_at": "document_idle"
+    }
+  ],
+  "minimum_chrome_version": "116"
+}

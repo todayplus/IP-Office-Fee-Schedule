@@ -5,6 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5">
 <title>지식재산처 수수료정보안내 | 한눈에 보는 특허·실용신안·디자인·상표 수수료</title>
 <meta name="description" content="특허로(patent.go.kr) 수수료정보안내를 반응형으로 재구성한 페이지입니다. 출원료, 등록료, 심판청구료, PCT/마드리드/헤이그 국제출원 수수료, 감면 안내를 검색하고 즐겨찾기 할 수 있습니다.">
+<meta name="theme-color" content="#ffffff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="수수료안내">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
@@ -36,6 +44,12 @@
                     <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>
+
+            <!-- 앱 설치 (설치 가능할 때만 표시) -->
+            <button type="button" id="installBtn" class="tool-btn install-btn" title="이 페이지를 앱으로 설치" hidden>
+                <i class="fa-solid fa-download" aria-hidden="true"></i>
+                <span class="tool-label">앱 설치</span>
+            </button>
 
             <!-- 즐겨찾기 -->
             <div class="tool-group">
@@ -1182,5 +1196,7 @@
 
 <script src="js/main.js"></script>
 <script src="js/annuity.js"></script>
+<script src="js/pwa.js"></script>
+<div id="pwaToast" class="pwa-toast" role="status" aria-live="polite" hidden></div>
 </body>
 </html>

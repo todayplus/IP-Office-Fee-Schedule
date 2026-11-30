@@ -693,6 +693,33 @@ body[data-theme="black"] mark.search-hit{
 .fee-section > .is-hidden-by-search,
 h3.is-hidden-by-search{ display: none !important; }
 
+/* PWA: 앱 설치 버튼 · 안내 토스트 */
+.tool-btn[hidden]{ display: none; }
+.install-btn{
+    background: var(--primary);
+    color: var(--primary-contrast);
+    border-color: var(--primary);
+}
+.install-btn:hover{ background: var(--primary-dark); }
+.pwa-toast{
+    position: fixed;
+    left: 50%;
+    bottom: 24px;
+    transform: translateX(-50%);
+    z-index: 2000;
+    max-width: min(520px, calc(100vw - 32px));
+    padding: 12px 18px;
+    border-radius: 12px;
+    background: #1c2430;
+    color: #fff;
+    font-size: 14px;
+    line-height: 1.5;
+    box-shadow: 0 8px 24px rgba(0,0,0,.25);
+    cursor: pointer;
+}
+.pwa-toast[hidden]{ display: none; }
+@media print{ .install-btn, .pwa-toast{ display: none !important; } }
+
 /* Back to top */
 .back-to-top{
     position: fixed;

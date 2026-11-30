@@ -1,0 +1,26 @@
+{
+  "name": "지식재산처 수수료정보안내",
+  "short_name": "수수료안내",
+  "description": "특허·실용신안·디자인·상표 출원료, 등록료, 심판청구료, PCT·마드리드·헤이그 국제출원 수수료와 감면 안내를 한눈에 보고 검색합니다.",
+  "lang": "ko",
+  "dir": "ltr",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f4f6f9",
+  "theme_color": "#1c4fa0",
+  "categories": ["business", "productivity", "reference"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "출원 관련 수수료", "short_name": "출원료", "url": "./#sec-apply", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "특허(등록)료", "short_name": "등록료", "url": "./#sec-register", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "수수료 감면 안내", "short_name": "감면", "url": "./#sec-discount", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "해외 주요국 특허 연차료 비교", "short_name": "해외 연차료", "url": "./#sec-annuity", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

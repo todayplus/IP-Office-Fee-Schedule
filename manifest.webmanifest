@@ -4,7 +4,7 @@
   "description": "특허·실용신안·디자인·상표 출원료, 등록료, 심판청구료, PCT·마드리드·헤이그 국제출원 수수료와 감면 안내를 한눈에 보고 검색합니다.",
   "lang": "ko",
   "dir": "ltr",
-  "id": "./",
+  "id": "/IP-Office-Fee-Schedule/",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

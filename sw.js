@@ -5,7 +5,7 @@
    - 외부 글꼴·아이콘(Google Fonts, Font Awesome CDN): 캐시 우선, 뒤에서 갱신
    파일 목록이나 캐시 방식이 바뀌면 VERSION을 올린다.
    ========================================================= */
-const VERSION = 'v1-2026-11-30';
+const VERSION = 'v2-2026-11-30';
 const CACHE = 'fee-' + VERSION;
 const CDN_CACHE = 'fee-cdn-' + VERSION;
 

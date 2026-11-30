@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "지식재산처 수수료정보안내",
   "short_name": "수수료안내",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "특허·실용신안·디자인·상표 수수료와 감면 안내를 브라우저 옆 사이드 패널에서 바로 보고 검색식으로 찾습니다.",
   "icons": {
     "16": "icons/icon-16.png",

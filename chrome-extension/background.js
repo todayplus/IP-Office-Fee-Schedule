@@ -14,8 +14,9 @@ if (hasSidePanel) {
   chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => {});
 }
 
-// 웨일: 툴바 아이콘을 누르면 사이드바를 연다
-if (!hasSidePanel) {
+// 툴바 아이콘이 있는데 크롬 사이드 패널이 없는 브라우저: 아이콘을 누르면 사이드바(또는 탭)로 연다.
+// 웨일용 패키지는 사이드바 아이콘만 쓰고 툴바 아이콘(action)이 없으므로 이 부분을 건너뛴다.
+if (!hasSidePanel && chrome.action) {
   chrome.action.onClicked.addListener((tab) => {
     openPanel(tab).catch(() => chrome.tabs.create({ url: SITE }));
   });

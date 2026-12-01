@@ -187,7 +187,7 @@ BIZ_PW=비밀번호 node tools/lock.mjs <원본 폴더> index.html
 
 **네이버 웨일** — 웨일은 사이드바 키가 달라(`sidebar_action`) 웨일용 패키지를 따로 만든다.
 `python3 tools/build-extension.py` → `dist/`에 크롬용·웨일용 zip이 생긴다(웨일용은 `side_panel`·`sidePanel` 권한 대신
-`sidebar_action`을 넣은 매니페스트). `background.js`는 공용으로, 크롬은 `chrome.sidePanel`, 웨일은 `whale.sidebarAction`을 쓰고
+`sidebar_action`을 넣은 매니페스트. 웨일은 `action`과 `sidebar_action`을 함께 쓸 수 없어 툴바 아이콘·Alt+Shift+F 단축키는 빼고 사이드바 아이콘으로 연다). `background.js`는 공용으로, 크롬은 `chrome.sidePanel`, 웨일은 `whale.sidebarAction`을 쓰고
 둘 다 없으면 탭으로 연다. 설치: `whale://extensions` → 개발자 모드 → **압축해제된 확장 앱 설치** → 웨일용 zip을 푼 폴더 선택.
 
 **고칠 때** — 파일을 고친 뒤 `manifest.json`의 `version`을 올리고, `chrome://extensions`에서 새로고침(↻). 

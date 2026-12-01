@@ -185,6 +185,56 @@ BIZ_PW=비밀번호 node tools/lock.mjs <원본 폴더> index.html
 2. **압축해제된 확장 프로그램을 로드합니다** → 그 폴더 선택
 3. 퍼즐 아이콘에서 '지식재산처 수수료정보안내'를 고정하면 툴바에 아이콘이 보인다
 
+**네이버 웨일** — 웨일은 사이드바(`sidebar_action`)를 툴바 버튼(`action`)과 같은 종류로 보아 한 확장에 둘 다 넣을 수 없다
+(넣으면 "Only one of 'browser_action', 'page_action', and 'app' can be specified" 오류). 그래서 웨일용은 두 가지로 만든다.
+`python3 tools/build-extension.py` → `dist/`에 zip 3개가 생긴다.
+
+| 패키지 | 여는 곳 | 비고 |
+|---|---|---|
+| `fee-schedule-chrome-extension` | 크롬·엣지 툴바 아이콘 → 사이드 패널 | `side_panel` + `sidePanel` 권한 |
+| `fee-schedule-whale-extension` (권장) | 웨일 주소창 옆 확장앱 목록 아이콘 → 팝업(`popup.html`, 780×580) | Alt+Shift+F, 오른쪽 클릭 검색은 팝업을 열고 검색 |
+| `fee-schedule-whale-sidebar-extension` | 웨일 사이드바 아이콘 → 사이드바 | 툴바 아이콘·단축키 없음 |
+
+웨일 패키지 두 개를 함께 설치하면 오른쪽 클릭 메뉴와 주소창 `fee` 키워드가 겹치므로 하나만 설치한다.
+툴바형을 쓰면서 사이드바에도 두고 싶으면 웨일 사이드바의 `+`(사이드바 편집)에서 사이트 주소를 웹 패널로 추가하면 된다(확장 불필요).
+`background.js`는 공용으로, 크롬은 `chrome.sidePanel`, 웨일 사이드바형은 `whale.sidebarAction`, 웨일 툴바형은 `chrome.action.openPopup()`을 쓰고
+어느 것도 안 되면 탭으로 연다. 설치: `whale://extensions` → 개발자 모드 → **압축해제된 확장 앱 설치** → zip을 푼 폴더 선택.
+
+**고칠 때** — 원본 폴더(`index.plain.html` + `js/`)는 저장소 밖에 둔다(`.gitignore`의 `*.plain.html`).
+
+```
+# 1) 원본 폴더의 index.plain.html 또는 js/*.js를 고친다 — 잠금 없이 브라우저에서 바로 열어 볼 수 있음
+# 2) 암호화된 배포본을 만든다
+BIZ_PW=비밀번호 node tools/lock.mjs <원본 폴더> index.html
+# 3) index.html만 올린다 (css/style.css를 고쳤으면 그것도)
+```
+
+- 결과 파일이 이미 있으면 그 salt를 다시 써서, 비밀번호가 같으면 기기에 기억된 키가 계속 맞는다.
+  비밀번호를 바꿀 때는 `--new-salt`를 붙인다.
+- 원본의 표시: 잠글 범위는 `<!--LOCK-START-->` ~ `<!--LOCK-END-->`, 잠그기 버튼 자리는 `<!--LOCK-BUTTON-->`.
+  범위 안의 `<script src="js/…">`는 빌드 때 파일 내용을 꺼내 같은 순서로 실행한다.
+- 설치 신호(`beforeinstallprompt`)는 `<head>`의 작은 스크립트가 먼저 잡아 `window.__bip`에 둔다.
+
+---
+
+### 7-2. 크롬 확장 프로그램 (2026-11-30) — `chrome-extension/`
+
+배포된 사이트를 브라우저 오른쪽 **사이드 패널**에 띄우는 확장 프로그램(Manifest V3). 내용을 확장 안에 담지 않고
+배포 사이트를 그대로 보여 주므로 **비밀번호 잠금이 유지**되고, 사이트를 고치면 확장에도 바로 반영된다.
+
+- 툴바 아이콘 또는 **Alt+Shift+F** → 사이드 패널 열기 (처음 한 번 비밀번호 입력, '이 기기에서 기억하기'면 다음부터 바로 열림)
+- 웹페이지에서 글자를 선택하고 마우스 오른쪽 → **수수료정보안내에서 "…" 검색** → 패널을 열고 검색식 검색
+- 주소창에 **`fee` + 스페이스 + 검색어**(예: `fee PCT*조사료`) → 사이트를 탭으로 열고 검색
+- 패널 위쪽 ↻ 새로고침, ↗ 새 탭에서 크게 보기
+- 검색어는 `bridge.js`(사이트 주소 `https://todayplus.github.io/IP-Office-Fee-Schedule/*`에만 실행되는 콘텐츠 스크립트)가
+  `?q=` 또는 패널 메시지로 받아 검색창에 넣는다 — 사이트 코드(암호화된 본문)는 건드리지 않음
+- 권한: `sidePanel`, `contextMenus`, `storage`(검색어를 패널로 넘기는 임시 저장), 위 사이트 주소에서의 콘텐츠 스크립트
+
+**설치(개인 PC)** — `chrome-extension` 폴더(또는 받은 zip을 푼 폴더)를 준비한 뒤
+1. 크롬 주소창에 `chrome://extensions` → 오른쪽 위 **개발자 모드** 켜기
+2. **압축해제된 확장 프로그램을 로드합니다** → 그 폴더 선택
+3. 퍼즐 아이콘에서 '지식재산처 수수료정보안내'를 고정하면 툴바에 아이콘이 보인다
+
 **네이버 웨일** — 웨일은 사이드바 키가 달라(`sidebar_action`) 웨일용 패키지를 따로 만든다.
 `python3 tools/build-extension.py` → `dist/`에 크롬용·웨일용 zip이 생긴다(웨일용은 `side_panel`·`sidePanel` 권한 대신
 `sidebar_action`을 넣은 매니페스트. 웨일은 `action`과 `sidebar_action`을 함께 쓸 수 없어 툴바 아이콘·Alt+Shift+F 단축키는 빼고 사이드바 아이콘으로 연다). `background.js`는 공용으로, 크롬은 `chrome.sidePanel`, 웨일은 `whale.sidebarAction`을 쓰고

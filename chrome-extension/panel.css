@@ -51,3 +51,10 @@ iframe {
   color: #8a4b00;
   border-top: 1px solid #f3d3a6;
 }
+
+/* 툴바 아이콘 팝업(popup.html): 브라우저 팝업 최대 크기(800×600) 안에서 고정 크기로 연다 */
+html.popup,
+html.popup body {
+  width: 780px;
+  height: 580px;
+}

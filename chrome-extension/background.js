@@ -1,8 +1,9 @@
 /* 수수료정보안내 확장 — 배경 스크립트 (크롬·엣지·웨일 공용)
-   · 툴바 아이콘(또는 Alt+Shift+F) → 사이드 패널(크롬) / 사이드바(웨일) 열기
+   · 툴바 아이콘(또는 Alt+Shift+F) → 사이드 패널(크롬) / 팝업(웨일 툴바형) / 사이드바(웨일 사이드바형) 열기
    · 마우스 오른쪽 메뉴 '수수료정보안내에서 "…" 검색' → 패널을 열고 검색
    · 주소창에 fee + 스페이스 + 검색어 → 사이트를 탭으로 열고 검색
-   크롬은 chrome.sidePanel, 웨일은 whale.sidebarAction을 쓴다. 둘 다 없으면 탭으로 연다. */
+   크롬은 chrome.sidePanel, 웨일 사이드바형은 whale.sidebarAction, 웨일 툴바형은 툴바 팝업을 쓴다.
+   어느 것도 안 되면 탭으로 연다. */
 const SITE = 'https://todayplus.github.io/IP-Office-Fee-Schedule/';
 const MENU_ID = 'fee-search-selection';
 
@@ -47,6 +48,14 @@ function openPanel(tab) {
         reject(e);
       }
     });
+  }
+  // 웨일 툴바형: 툴바 아이콘 팝업을 연다 (지원하지 않는 브라우저면 실패 → 탭으로 대체)
+  if (chrome.action && chrome.action.openPopup) {
+    try {
+      return Promise.resolve(chrome.action.openPopup());
+    } catch (e) {
+      return Promise.reject(e);
+    }
   }
   return Promise.reject(new Error('no side panel'));
 }
